@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Counter 2000</title>
+
+    <!-- ✅ PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-press:active {
+            transform: scale(0.95);
+        }
+
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #progress-bar {
+            transition: width 0.2s ease-out;
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 999;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+    </style>
+</head>
+
+<body class="flex flex-col items-center justify-center min-h-screen text-gray-800 p-4">
+
+    <div class="w-full max-w-md rounded-3xl shadow-2xl overflow-hidden glass-panel">
+
+        <div class="bg-indigo-600 p-4 text-center">
+            <h1 class="text-white text-xl font-bold">DIGITAL TASBEEH / COUNTER</h1>
+            <p class="text-indigo-200 text-xs mt-1">Max Limit: 2000</p>
+        </div>
+
+        <div class="p-8 text-center bg-gray-50">
+            <div class="text-gray-500 text-sm font-semibold uppercase">Current Count</div>
+
+            <div id="counter-display"
+                class="text-8xl font-extrabold text-indigo-600 my-4">
+                0
+            </div>
+
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mt-6">
+                <div id="progress-bar"
+                    class="bg-indigo-600 h-2.5 rounded-full"
+                    style="width:0%">
+                </div>
+            </div>
+
+            <div class="flex justify-between text-xs text-gray-400 mt-2">
+                <span>0</span>
+                <span id="percentage-text">0%</span>
+                <span>2000</span>
+            </div>
+        </div>
+
+        <div class="p-6 grid grid-cols-2 gap-4">
+            <button onclick="decrement()"
+                class="btn-press no-select bg-gray-200 py-4 rounded-xl text-2xl">
+                <i class="fa-solid fa-minus"></i>
+            </button>
+
+            <button onclick="increment()"
+                class="btn-press no-select bg-indigo-600 text-white py-4 rounded-xl text-4xl">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
+
+        <div class="px-6 pb-6">
+            <button onclick="clearData()"
+                class="btn-press w-full bg-red-50 text-red-600 py-3 rounded-xl">
+                <i class="fa-solid fa-trash-can"></i>
+                Reset Counter
+            </button>
+        </div>
+    </div>
+
+    <div id="toast">Message</div>
+
+    <script>
+        const MAX_LIMIT = 2000;
+        let count = 0;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadCount();
+            updateUI();
+        });
+
+        function loadCount() {
+            const saved = localStorage.getItem("myCounterValue");
+            if (saved !== null) count = parseInt(saved);
+        }
+
+        function saveCount() {
+            localStorage.setItem("myCounterValue", count);
+        }
+
+        function updateUI() {
+            document.getElementById("counter-display").innerText = count;
+
+            const percent = (count / MAX_LIMIT) * 100;
+            document.getElementById("progress-bar").style.width = percent + "%";
+            document.getElementById("percentage-text").innerText = Math.round(percent) + "%";
+        }
+
+        function vibrate(ms = 20) {
+            if (navigator.vibrate) navigator.vibrate(ms);
+        }
+
+        function increment() {
+            if (count < MAX_LIMIT) {
+                count++;
+                saveCount();
+                updateUI();
+                vibrate();
+            } else {
+                showToast("Maximum limit reached");
+            }
+        }
+
+        function decrement() {
+            if (count > 0) {
+                count--;
+                saveCount();
+                updateUI();
+                vibrate();
+            }
+        }
+
+        function clearData() {
+            if (confirm("Kya aap counter reset karna chahte hain?")) {
+                count = 0;
+                saveCount();
+                updateUI();
+                showToast("Counter Reset");
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.innerText = msg;
+            toast.className = "show";
+            setTimeout(() => toast.className = "", 3000);
+        }
+
+        // ✅ SERVICE WORKER REGISTRATION (OFFLINE)
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("service-worker.js");
+        }
+    </script>
+
+</body>
+</html>
